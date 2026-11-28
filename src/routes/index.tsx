@@ -136,7 +136,8 @@ function Home() {
   const [jumpedTo, setJumpedTo] = useState<string | null>(null);
   const shopRef = useRef<HTMLElement>(null);
 
-  const available = useMemo(() => menu.filter((m) => m.is_available), [menu]);
+  // Sold-out products (stock === 0) are hidden from customers completely.
+  const available = useMemo(() => menu.filter((m) => m.is_available && m.stock !== 0), [menu]);
   const sheetItem = (p && available.find((m) => m.id === p)) || null;
 
   // Opens a window with its own history entry. `replace` swaps the current window for the
