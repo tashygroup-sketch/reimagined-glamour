@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { optionsLabel, useCart } from "@/lib/cart";
 import { buildWhatsAppDraft } from "@/lib/whatsapp";
+import { currencyLabel, totalsText } from "@/lib/pricing";
 import { checkAdminCode, createOrder } from "@/lib/shop.functions";
 import { useLockScroll } from "@/lib/back-layer";
 import { LIBYAN_MOBILE, normalizeLibyanPhone, PHONE_LENGTH, phoneInput } from "@/lib/phone";
@@ -124,6 +125,7 @@ export function BookingDialog({ open, onClose }: { open: boolean; onClose: () =>
             name: l.name,
             qty: l.qty,
             price: l.price,
+            currency: l.currency,
             ...(l.options?.length ? { options: l.options } : {}),
             ...(l.discount_code ? { discount_code: l.discount_code } : {}),
           })),
@@ -149,7 +151,6 @@ export function BookingDialog({ open, onClose }: { open: boolean; onClose: () =>
           ...(res.id ? { photosUrl: `${window.location.origin}/o/${res.id}` } : {}),
         },
         lines,
-        total,
       );
       setDraftUrl(url);
       clear();
@@ -298,12 +299,12 @@ export function BookingDialog({ open, onClose }: { open: boolean; onClose: () =>
                       ) : null}{" "}
                       × {l.qty}
                     </span>
-                    <span>{(l.price * l.qty).toFixed(2)} د.ل</span>
+                    <span>{(l.price * l.qty).toFixed(2)} {currencyLabel(l.currency)}</span>
                   </div>
                 ))}
                 <div className="mt-2 flex justify-between border-t border-border pt-2 font-bold text-ink">
                   <span>الإجمالي</span>
-                  <span>{total.toFixed(2)} د.ل</span>
+                  <span>{totalsText(lines)}</span>
                 </div>
               </div>
             )}

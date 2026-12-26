@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { checkDiscountCode, coverImage, type MenuItem } from "@/lib/shop.functions";
-import { discountedFrom, payPrice, regularPriceRange } from "@/lib/pricing";
+import { currencyLabel, discountedFrom, payPrice, regularPriceRange } from "@/lib/pricing";
 import { useCart, type CartOption } from "@/lib/cart";
 import { Carousel } from "@/components/Carousel";
 import { Photo } from "@/components/Photo";
@@ -247,12 +247,12 @@ export function ProductSheet({
             <div className="shrink-0 text-end">
               {unitPrice < range.min && (
                 <p className="text-sm text-muted-foreground line-through">
-                  {formatPrice(range.min)} د.ل
+                  {formatPrice(range.min)} {currencyLabel(item.currency)}
                 </p>
               )}
               <p className="text-lg font-extrabold text-primary">
                 {!settled && <span className="text-xs font-bold">من </span>}
-                {formatPrice(unitPrice)} <span className="text-xs font-bold">د.ل</span>
+                {formatPrice(unitPrice)} <span className="text-xs font-bold">{currencyLabel(item.currency)}</span>
               </p>
             </div>
           </div>
@@ -326,7 +326,7 @@ export function ProductSheet({
                           <span
                             className={`text-xs font-bold ${selected ? "" : "text-muted-foreground"}`}
                           >
-                            {formatPrice(payOf(val.price))} د.ل
+                            {formatPrice(payOf(val.price))} {currencyLabel(item.currency)}
                           </span>
                         )}
                         {tag && (
@@ -354,7 +354,7 @@ export function ProductSheet({
                 <div className="mt-2 rounded-2xl border border-primary/40 bg-accent p-3 text-sm">
                   <p className="font-bold text-accent-foreground">
                     تم تطبيق الكود «{appliedLive.code}» — السعر بعد الخصم {!settled && "من "}
-                    {formatPrice(unitPrice)} د.ل
+                    {formatPrice(unitPrice)} {currencyLabel(item.currency)}
                   </p>
                   {endsIn && (
                     <p className="mt-1 text-accent-foreground">
@@ -449,7 +449,7 @@ export function ProductSheet({
                 <span>أضيفي للسلة</span>
                 {settled && (
                   <span>
-                    {formatPrice(unitPrice * qty)} <span className="text-xs">د.ل</span>
+                    {formatPrice(unitPrice * qty)} <span className="text-xs">{currencyLabel(item.currency)}</span>
                   </span>
                 )}
               </button>
