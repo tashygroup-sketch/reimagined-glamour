@@ -7,7 +7,7 @@ import {
   variableTotal,
   type StockVariable,
 } from "@/lib/stock";
-import { parseValuePrice } from "@/lib/pricing";
+import { currencyLabel, parseValuePrice, toCurrency, type Currency } from "@/lib/pricing";
 import { limitConcurrency, MAX_PHOTOS_PER_PICK } from "@/lib/image";
 import { arCount } from "@/lib/utils";
 import { Photo } from "@/components/Photo";
@@ -19,6 +19,7 @@ export type MenuItemDraft = {
   name: string;
   description: string;
   price: string;
+  currency: Currency;
   // "" = no regular discount
   sale_price: string;
   category: string;
@@ -87,6 +88,7 @@ const empty: MenuItemDraft = {
   name: "",
   description: "",
   price: "",
+  currency: "LYD",
   sale_price: "",
   category: "",
   sort_order: "0",
@@ -181,6 +183,7 @@ export function MenuItemForm({
           name: initial.name,
           description: initial.description ?? "",
           price: String(initial.price),
+          currency: initial.currency,
           sale_price:
             initial.sale_price !== null && initial.sale_price !== undefined
               ? String(initial.sale_price)
@@ -420,8 +423,19 @@ export function MenuItemForm({
           value={draft.name}
           onChange={(v) => setDraft((d) => ({ ...d, name: v }))}
         />
+        <label className="block sm:col-span-2">
+          <span className="mb-1 block text-sm text-muted-foreground">العملة</span>
+          <select
+            value={draft.currency}
+            onChange={(e) => setDraft((d) => ({ ...d, currency: toCurrency(e.target.value) }))}
+            className="w-full rounded-2xl border border-border bg-background px-4 py-3 outline-none focus:border-primary"
+          >
+            <option value="LYD">دينار (د.ل)</option>
+            <option value="USD">دولار ($)</option>
+          </select>
+        </label>
         <Field
-          label="السعر (د.ل)"
+          label={`السعر (${currencyLabel(draft.currency)})`}
           required
           type="number"
           step="0.01"
@@ -445,7 +459,7 @@ export function MenuItemForm({
           {priceError ? (
             <span className="text-destructive">{priceError}</span>
           ) : draft.sale_price.trim() && Number(draft.sale_price) < Number(draft.price) ? (
-            `يرى الجميع ${draft.price} مشطوبًا والسعر ${draft.sale_price} د.ل (خصم ${Math.round((1 - Number(draft.sale_price) / Number(draft.price)) * 100)}%) بدون كود`
+            `يرى الجميع ${draft.price} مشطوبًا والسعر ${draft.sale_price} ${currencyLabel(draft.currency)} (خصم ${Math.round((1 - Number(draft.sale_price) / Number(draft.price)) * 100)}%) بدون كود`
           ) : (
             "اتركيه فارغًا إذا لا يوجد خصم"
           )}
@@ -650,7 +664,7 @@ export function MenuItemForm({
         {draft.discount_code.trim() ? (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1 block text-sm text-muted-foreground">السعر مع الكود (د.ل)</span>
+              <span className="mb-1 block text-sm text-muted-foreground">السعر مع الكود ({currencyLabel(draft.currency)})</span>
               <input
                 type="number"
                 step="0.01"

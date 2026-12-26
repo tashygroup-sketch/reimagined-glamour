@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { currencyLabel, totalsText } from "@/lib/pricing";
 import { useServerFn } from "@tanstack/react-start";
 import {
   DELIVERED,
@@ -169,12 +170,16 @@ export function OrdersPanel({ phone }: { phone: string }) {
                         </span>
                       ) : null}
                     </span>
-                    <span>{(it.price * it.qty).toFixed(2)} د.ل</span>
+                    <span>{(it.price * it.qty).toFixed(2)} {currencyLabel(it.currency)}</span>
                   </div>
                 ))}
                 <div className="mt-1 flex justify-between border-t border-border pt-1 font-bold text-ink">
                   <span>الإجمالي</span>
-                  <span>{Number(o.total).toFixed(2)} د.ل</span>
+                  <span>
+                    {o.items.some((it) => it.currency === "USD")
+                      ? totalsText(o.items)
+                      : `${Number(o.total).toFixed(2)} د.ل`}
+                  </span>
                 </div>
               </div>
             )}

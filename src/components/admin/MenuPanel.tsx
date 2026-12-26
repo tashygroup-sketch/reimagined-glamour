@@ -21,7 +21,7 @@ import {
 } from "@/lib/shop.functions";
 import { SQUARE_CROP, withUploadRetry } from "@/lib/image";
 import { parseStock } from "@/lib/stock";
-import { parseValuePrice } from "@/lib/pricing";
+import { currencyLabel, parseValuePrice } from "@/lib/pricing";
 import { formatPrice } from "@/components/ProductSheet";
 import { useCloseLayer, withLayer } from "@/lib/back-layer";
 import { buildSearchIndex, searchProducts } from "@/lib/search";
@@ -304,6 +304,7 @@ export function MenuPanel({ phone }: { phone: string }) {
             name: draft.name,
             description: draft.description,
             price: Number(draft.price) || 0,
+            currency: draft.currency,
             sale_price: draft.sale_price.trim() ? Number(draft.sale_price) : null,
             image_url: draft.image_url,
             image_ratio: draft.image_ratio,
@@ -436,7 +437,7 @@ export function MenuPanel({ phone }: { phone: string }) {
           {withCategory && <p className="text-xs text-muted-foreground">{item.category}</p>}
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
             <span className="font-bold text-primary">
-              {Number(item.sale_price ?? item.price).toFixed(2)} د.ل
+              {Number(item.sale_price ?? item.price).toFixed(2)} {currencyLabel(item.currency)}
             </span>
             {item.sale_price !== null && (
               <span className="text-sm text-muted-foreground line-through">
@@ -451,7 +452,7 @@ export function MenuPanel({ phone }: { phone: string }) {
             <p
               className={`mt-1 text-xs ${discountEnded ? "text-muted-foreground line-through" : "text-accent-foreground"}`}
             >
-              كود {discount.code}: {discount.discount_price.toFixed(2)} د.ل
+              كود {discount.code}: {discount.discount_price.toFixed(2)} {currencyLabel(item.currency)}
               {discount.ends_at
                 ? ` — ${discountEnded ? "انتهى" : "حتى"} ${new Date(discount.ends_at).toLocaleString("ar-LY", { dateStyle: "short", timeStyle: "short" })}`
                 : ""}
@@ -466,7 +467,7 @@ export function MenuPanel({ phone }: { phone: string }) {
                   <span className={x.stock === 0 ? "text-destructive line-through" : ""}>
                     {x.label}
                   </span>
-                  {x.price !== null ? ` ${formatPrice(x.price)} د.ل` : ""}
+                  {x.price !== null ? ` ${formatPrice(x.price)} ${currencyLabel(item.currency)}` : ""}
                   {x.stock === 0 ? " (نفذ)" : x.stock !== null ? ` (${x.stock})` : ""}
                 </span>
               ))}
