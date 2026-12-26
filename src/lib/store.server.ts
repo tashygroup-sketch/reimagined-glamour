@@ -101,6 +101,7 @@ const SCHEMA = [
     variables TEXT NOT NULL DEFAULT '[]',
     min_qty INTEGER NOT NULL DEFAULT 1,
     sale_price REAL,
+    currency TEXT NOT NULL DEFAULT 'LYD',
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   )`,
@@ -183,6 +184,12 @@ let schemaReady = false;
 async function ensureSchema(db: D1Database) {
   if (schemaReady) return;
   await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
+  // shops created before dollar prices: add the column once (existing products stay in dinars)
+  try {
+    await db.prepare("ALTER TABLE menu_items ADD COLUMN currency TEXT NOT NULL DEFAULT 'LYD'").run();
+  } catch (error) {
+    if (!String(error).includes("duplicate column")) throw error;
+  }
   const flags = await db
     .prepare("SELECT key FROM shop_meta WHERE key IN ('products_imported', 'orders_imported')")
     .all<{ key: string }>();

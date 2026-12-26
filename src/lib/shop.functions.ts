@@ -2,7 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { imageSize } from "image-size";
 import { hasValueStock, overStockValue, parseStock, totalFromValues } from "@/lib/stock";
 import { LIBYAN_MOBILE, normalizeLibyanPhone } from "@/lib/phone";
-import { codePriceFor, parseValuePrice, salePriceFor } from "@/lib/pricing";
+import {
+  codePriceFor,
+  parseValuePrice,
+  salePriceFor,
+  toCurrency,
+  type Currency,
+} from "@/lib/pricing";
 
 export const WHATSAPP_NUMBER = "218918640785";
 
@@ -96,6 +102,7 @@ export type MenuItem = {
   name: string;
   description: string | null;
   price: number;
+  currency: Currency;
   image_url: string | null;
   image_ratio: number | null;
   extra_images: string[];
@@ -236,6 +243,7 @@ export type OrderRow = {
     name: string;
     qty: number;
     price: number;
+    currency?: Currency;
     options?: OrderOption[];
     discount_code?: string;
     // the photo of this line as ordered (the chosen colour's photo, else the product photo)
@@ -337,6 +345,7 @@ function forgetShopCache() {
 const freshInput = (input: { fresh?: boolean } | undefined) => ({ fresh: input?.fresh === true });
 
 const MENU_COLUMN_SETS = [
+  "id,name,description,price,currency,image_url,image_ratio,extra_images,extra_image_ratios,category,sort_order,is_available,stock,variables,min_qty,sale_price",
   "id,name,description,price,image_url,image_ratio,extra_images,extra_image_ratios,category,sort_order,is_available,stock,variables,min_qty,sale_price",
   "id,name,description,price,image_url,image_ratio,extra_images,extra_image_ratios,category,sort_order,is_available,stock,variables,min_qty",
   "id,name,description,price,image_url,image_ratio,extra_images,extra_image_ratios,category,sort_order,is_available,stock,variables",
@@ -389,6 +398,7 @@ async function loadMenu(): Promise<MenuItem[]> {
       (data ?? []) as unknown as (Partial<MenuItem> & { variables?: unknown; min_qty?: number })[]
     ).map((row) => ({
       ...row,
+      currency: toCurrency(row.currency),
       image_ratio: row.image_ratio ?? null,
       extra_images: row.extra_images ?? [],
       extra_image_ratios: row.extra_image_ratios ?? [],
@@ -457,6 +467,7 @@ export const createOrder = createServerFn({ method: "POST" })
         name: string;
         qty: number;
         price: number;
+        currency?: Currency;
         options?: OrderOption[];
         discount_code?: string;
       }[];
@@ -496,6 +507,7 @@ export const createOrder = createServerFn({ method: "POST" })
       name: string;
       qty: number;
       price: number;
+      currency?: Currency;
       options?: OrderOption[];
       discount_code?: string;
       image_url?: string;
@@ -506,6 +518,7 @@ export const createOrder = createServerFn({ method: "POST" })
       name: String(i.name ?? "").slice(0, 160),
       qty: Math.max(0, Math.floor(Number(i.qty) || 0)),
       price: Number(i.price) || 0,
+      currency: toCurrency(i.currency),
     }));
     if (cleanItems.some((i) => i.qty < 1)) throw new Error("الكمية غير صحيحة، يرجى تعديل السلة");
 
@@ -514,6 +527,7 @@ export const createOrder = createServerFn({ method: "POST" })
         id: string;
         name: string;
         price: number;
+        currency?: string | null;
         variables?: unknown;
         min_qty?: number;
         sale_price?: number | null;
@@ -523,6 +537,7 @@ export const createOrder = createServerFn({ method: "POST" })
       };
       let rows: ProductRow[] = [];
       for (const cols of [
+        "id,name,price,currency,sale_price,variables,min_qty,image_url,extra_images,stock",
         "id,name,price,sale_price,variables,min_qty,image_url,extra_images,stock",
         "id,name,price,sale_price,variables,min_qty,image_url,extra_images",
         "id,name,price,sale_price,variables,min_qty",
@@ -612,7 +627,7 @@ export const createOrder = createServerFn({ method: "POST" })
           price = codePriceFor(priced, clean.options, d.discount_price);
           clean.discount_code = d.code;
         }
-        if (Math.abs(price - clean.price) > 0.005) {
+        if (Math.abs(price - clean.price) > 0.005 || clean.currency !== toCurrency(row.currency)) {
           throw new Error(`تغيّر سعر "${row.name}"، احذفيه من السلة وأضيفيه من جديد`);
         }
         clean.price = price;
@@ -658,7 +673,11 @@ export const createOrder = createServerFn({ method: "POST" })
       location_url: data.location_url?.trim().slice(0, 300) ?? null,
       items: cleanItems,
       // recomputed from the checked prices, not taken from the browser
-      total: Math.round(cleanItems.reduce((sum, i) => sum + i.price * i.qty, 0) * 100) / 100,
+      // dinar lines only: dollar lines are never added to dinars (totalsText shows both)
+      total:
+        Math.round(
+          cleanItems.reduce((sum, i) => sum + (i.currency === "USD" ? 0 : i.price * i.qty), 0) * 100,
+        ) / 100,
     };
     let result = await supabaseAdmin.from("orders").insert(payload).select("id").single();
     if (result.error?.code === "PGRST204") {
@@ -678,6 +697,7 @@ export type OrderPhotos = {
     name: string;
     qty: number;
     price: number;
+    currency: Currency;
     options: OrderOption[];
     image_url: string | null;
   }[];
@@ -734,6 +754,7 @@ export const getOrderPhotos = createServerFn({ method: "GET" })
         name: String(i.name ?? ""),
         qty: Number(i.qty) || 0,
         price: Number(i.price) || 0,
+        currency: toCurrency(i.currency),
         options: Array.isArray(i.options) ? i.options : [],
         image_url: i.image_url ?? (product ? photoForChoice(product, i.options) : null),
       };
@@ -1034,6 +1055,7 @@ export const saveMenuItem = createServerFn({ method: "POST" })
         name: string;
         description?: string;
         price: number;
+        currency?: Currency;
         image_url?: string;
         image_ratio?: number | null;
         extra_images?: string[];
@@ -1096,6 +1118,7 @@ export const saveMenuItem = createServerFn({ method: "POST" })
       name: data.item.name.trim().slice(0, 120),
       description: data.item.description?.trim().slice(0, 500) ?? null,
       price: Number(data.item.price) || 0,
+      currency: toCurrency(data.item.currency),
       image_url: mainImage,
       image_ratio: mainRatio,
       extra_images: extraImages,

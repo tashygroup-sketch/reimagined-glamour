@@ -1,4 +1,5 @@
 import { optionsLabel, type CartLine } from "./cart";
+import { currencyLabel, totalsText } from "./pricing";
 
 export const WHATSAPP_NUMBER = "218918640785";
 
@@ -12,13 +13,13 @@ export type BookingInfo = {
   photosUrl?: string;
 };
 
-export function buildWhatsAppDraft(info: BookingInfo, lines: CartLine[], total: number) {
+export function buildWhatsAppDraft(info: BookingInfo, lines: CartLine[]) {
   const items = lines.length
     ? lines
         .map((l) => {
           const opts = optionsLabel(l.options);
           const code = l.discount_code ? ` [كود خصم: ${l.discount_code}]` : "";
-          return `• ${l.name}${opts ? ` (${opts})` : ""}${code} × ${l.qty} — ${(l.price * l.qty).toFixed(2)} د.ل`;
+          return `• ${l.name}${opts ? ` (${opts})` : ""}${code} × ${l.qty} — ${(l.price * l.qty).toFixed(2)} ${currencyLabel(l.currency)}`;
         })
         .join("\n")
     : "• لا توجد أصناف محددة (طلب خاص)";
@@ -37,7 +38,7 @@ export function buildWhatsAppDraft(info: BookingInfo, lines: CartLine[], total: 
     "الطلبات:",
     items,
     "",
-    `الإجمالي: ${total.toFixed(2)} د.ل`,
+    `الإجمالي: ${totalsText(lines)}`,
   ]
     .filter(Boolean)
     .join("\n");

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import type { Currency } from "./pricing";
+
 export type CartOption = { name: string; value: string };
 
 // One line per product + chosen options: "روج / اللون: أحمر" and "روج / اللون: نود" are two
@@ -9,6 +11,8 @@ export type CartLine = {
   id: string;
   name: string;
   price: number;
+  // missing = dinars (carts saved before dollar prices)
+  currency?: Currency;
   qty: number;
   image_url?: string | null;
   options?: CartOption[];

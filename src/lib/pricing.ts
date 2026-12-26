@@ -9,6 +9,32 @@
 // Shared by the shop, the control panel and the server, so all three always agree on a price
 // (the server refuses an order whose prices don't match).
 
+// A product is priced in Libyan dinars or in US dollars. Nothing is converted: every price of
+// the product (values, sale, discount code) is in its currency, and totals are kept apart.
+export type Currency = "LYD" | "USD";
+
+export function toCurrency(raw: unknown): Currency {
+  return raw === "USD" ? "USD" : "LYD";
+}
+
+export function currencyLabel(currency?: Currency): string {
+  return currency === "USD" ? "$" : "د.ل";
+}
+
+// "150.00 د.ل", "20.00 $" or "150.00 د.ل + 20.00 $"
+export function totalsText(
+  lines: { price: number; qty: number; currency?: Currency }[],
+  format: (n: number) => string = (n) => n.toFixed(2),
+): string {
+  const parts = (["LYD", "USD"] as const).flatMap((c) => {
+    const own = lines.filter((l) => toCurrency(l.currency) === c);
+    if (own.length === 0) return [];
+    const sum = own.reduce((s, l) => s + l.price * l.qty, 0);
+    return [`${format(sum)} ${currencyLabel(c)}`];
+  });
+  return parts.join(" + ") || `${format(0)} ${currencyLabel()}`;
+}
+
 export type PriceValue = { label: string; price?: number | null };
 export type PriceVariable = { name: string; values: PriceValue[] };
 export type PriceItem = { price: number; sale_price: number | null; variables: PriceVariable[] };
